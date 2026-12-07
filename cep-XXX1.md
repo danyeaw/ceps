@@ -8,7 +8,7 @@
   Travis Hathaway &lt;travis.j.hathaway@gmail.com&gt;
 </td></tr>
 <tr><td> Created </td><td> Dec 23, 2025</td></tr>
-<tr><td> Updated </td><td> Nov 30, 2026</td></tr>
+<tr><td> Updated </td><td> Dec 07, 2026</td></tr>
 <tr><td> Discussion </td><td> https://github.com/conda/ceps/pull/145 </td></tr>
 <tr><td> Implementation </td><td> TBD </td></tr>
 <tr><td> Requires </td><td> <a href="https://conda.org/learn/ceps/cep-0048">CEP 48</a> <a href="https://conda.org/learn/ceps/cep-0042">CEP 42</a> <a href="https://conda.org/learn/ceps/cep-0043">CEP 43</a> <a href="https://conda.org/learn/ceps/cep-0044">CEP 44</a> <a href="cep-XXX2.md">CEP XXX2 (Wheel support in conda clients)</a> </td></tr>
@@ -124,6 +124,10 @@ Dependency declarations MAY be read from the wheel's embedded `METADATA`, from t
 - **Python version requirements:** Convert `Requires-Python` to an explicit dependency on the environment's Python package (usually `python`, or the channel's equivalent)
 - **Environment markers:** Map Python-version markers on `Requires-Dist` to conditional `MatchSpec` `when=` as specified in [CEP 43][cep-43]. Other markers are out of scope for the default conversion rules in this CEP (see [Limitations](#limitations)).
 
+In PEP 440, `<2.0` also excludes prereleases of 2.0 such as `2.0rc1`, and `>2.0` excludes post-releases such as `2.0.post1`.
+The conversion keeps the operator and version but not those exclusions, because conda's version comparison ([CEP 33][cep-33]) has no equivalent rule. A published `<2.0` therefore does not express that `2.0rc1` is disallowed, and a published `python <3.13` does not express that `3.13.0rc1` is disallowed.
+How clients evaluate the bound during a solve is specified in [CEP XXX2][cep-xxx2].
+
 Example conversion:
 
 ```text
@@ -190,7 +194,12 @@ The rules for how conda clients treat `whl` records during dependency resolution
 How conda clients evaluate `when=` and optional groups at solve time (including environment context) is specified in [CEP XXX2][cep-xxx2] together with [CEP 43][cep-43] and [CEP 44][cep-44].
 3. **Conditionals and extras:** Normative syntax and record fields for `when=` on `depends` and for optional groups in `extra_depends` are specified in [CEP 43][cep-43] and [CEP 44][cep-44], on which this repodata CEP and [CEP XXX2][cep-xxx2] rely for PyPI-aligned conditionals and extras in published records and at client solve time, respectively.
 4. **Repodata size:** Supporting a significant portion of pure Python packages from PyPI (potentially hundreds of thousands of packages with multiple versions each) will substantially increase repodata size. Channels adopting wheel support at scale SHOULD implement sharded repodata ([CEP 16][cep-16]) to maintain acceptable performance.
-5. **PEP 440 version ordering:** This CEP uses conda's version parsing and ordering. PEP 440 normalizes versions and orders prereleases differently. Changing conda's parsing and ordering would affect existing packages and clients, so PEP 440-aware ordering needs a separate CEP. Until then, channels SHOULD publish one spelling per release and document where prerelease ordering differs.
+5. **PEP 440 version ordering and specifier semantics:** This CEP uses conda's version parsing, ordering, and matchspec semantics.
+   PEP 440 normalizes versions and orders prereleases differently, and its operators carry prerelease and post-release rules that conda does not.
+   PEP 440's `<V` excludes prereleases of `V`, and `>V` excludes post-releases of `V` unless `V` is itself a post-release. Conda has no such exclusions, so a converted bound keeps the operator and version but drops the exclusion.
+   Changing conda's parsing, ordering, and comparison would affect existing packages and clients, so PEP 440-aware behavior needs a separate CEP.
+   Until then, channels SHOULD publish one spelling per release and document where prerelease ordering differs.
+   A channel MAY put prereleases in a separate channel to approximate PyPI's default behavior, but that controls only which versions are available. Because the conversion discards the original PEP 440 specifier, the exclusion cannot be recovered from the published record alone.
 
 ## Rationale
 

@@ -7,7 +7,7 @@
   Dan Yeaw &lt;dyeaw@anaconda.com&gt;
 </td></tr>
 <tr><td> Created </td><td> Apr 24, 2026</td></tr>
-<tr><td> Updated </td><td> Nov 30, 2026</td></tr>
+<tr><td> Updated </td><td> Dec 07, 2026</td></tr>
 <tr><td> Discussion </td><td> https://github.com/conda/ceps/pull/145 </td></tr>
 <tr><td> Implementation </td><td> TBD </td></tr>
 <tr><td> Requires </td><td> <a href="cep-XXX1.md">CEP XXX1 – Wheel support in repodata</a>, <a href="https://conda.org/learn/ceps/cep-0048">CEP 48</a>, <a href="https://conda.org/learn/ceps/cep-0042">CEP 42</a>, <a href="https://conda.org/learn/ceps/cep-0043">CEP 43</a>, <a href="https://conda.org/learn/ceps/cep-0044">CEP 44</a> </td></tr>
@@ -44,6 +44,16 @@ Wheel records for pure Python packages use `subdir: "noarch"` per [CEP XXX1][cep
 ### Solver: dependency resolution
 
 Wheel records are ordinary [repodata records][repodata-record-schema]. Solvers treat them like `packages` and `packages.conda` entries for dependency resolution, `depends`, and subdir or virtual-package filtering.
+
+### Solver: prerelease handling
+
+Wheel dependencies are published as conda matchspecs, and clients MUST evaluate them with conda version comparison and matchspec semantics, not PEP 440 semantics.
+A converted upper bound such as `<2.0` does not exclude `2.0` prereleases the way PEP 440's exclusive bound does, because [CEP XXX1][cep-xxx1] discards the original PEP 440 specifier during conversion.
+Clients MUST NOT assume that a `depends` or `constrains` bound excludes prereleases of the version it names.
+
+How a prerelease reaches a solve stays a channel and client policy question until PEP 440-aware comparison exists (see [the Limitations section of CEP XXX1](cep-XXX1.md#limitations)).
+A channel that wants PyPI-like default behavior can publish prereleases in a separate channel that users opt into, similar to pip's `--pre` or uv's `--prerelease allow`.
+That changes which versions are available. A converted upper bound such as `<2.0` still matches `2.0rc1` once that channel makes it available.
 
 ### Conditional dependencies and extras
 
