@@ -46,7 +46,8 @@ A channel that publishes wheels SHALL list `v4` in `info.repodata_revisions`. Th
 The `whl` dictionary maps conda-like filenames to repodata records. The key MUST follow the format specified in [Key naming requirements](#key-naming-requirements). The value MUST be a repodata record object that conforms to the [repodata record schema][repodata-record-schema] with the following field specifications:
 
 - **`name`**: Taken from the wheel's METADATA `Name` field, normalized per [CEP 26][cep-26] and any name mappings aligned with the channel declared in `info.channel_relations.base` when present (see [Naming standard and channel mapping](#naming-standard-and-channel-mapping)).
-- **`version`**: Taken from the wheel's METADATA `Version` field and published as a version literal that conforms to [CEP 26][cep-26] and orders per [CEP 33][cep-33].
+- **`version`**: Taken from the wheel's METADATA `Version` field, parsed as a PEP 440 version and published in canonical form (`str(packaging.version.Version(value))`), so `0.1.0-beta.33` is published as `0.1.0b33`.
+  The canonical form conforms to [CEP 26][cep-26] and orders per [CEP 33][cep-33].
   Conda clients parse and compare the published string with conda version rules. PEP 440 ordering is out of scope for this CEP (see [Limitations](#limitations)).
 - **`build`**: Format `{python_tag}_{abi_tag}_{platform_tag}_{build_number}` (e.g., `py3_none_any_0`), conforming to CEP 26 build string conventions and the repodata record schema pattern `^([a-z0-9_.]+_)?[0-9]+$`.
   The build number MUST be at the end of the build string.
