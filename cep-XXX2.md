@@ -81,6 +81,8 @@ After the solver selects a wheel record, the client MUST download the `.whl` fil
 - Construct the download URL from the channel location (or repodata `info.base_url` when present) together with `subdir` and `fn`, as for other channel artifacts. See [Wheel download locations][cep-xxx1-download] in [CEP XXX1][cep-xxx1].
 - Verify integrity using `sha256` and `size` from the repodata record when those fields are present, consistent with other conda downloads.
 
+Clients MUST NOT rely on the wheel's `RECORD` hashes for integrity. The values are frequently wrong in published wheels, so clients SHOULD regenerate `RECORD` from the bytes they extract rather than validate the original.
+
 ### Installation layout and prefix placement
 
 Wheels selected from repodata MUST be installed through the client's existing package installation path for `noarch: python` packages ([CEP 20][cep-20], [CEP 34][cep-34]): the client downloads the `.whl` into its package cache, extracts it, adds the `info/` files described below, and links it with its normal package link actions. The client does not convert the `.whl` into a `.conda` or `.tar.bz2` package.
