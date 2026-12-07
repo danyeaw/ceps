@@ -91,7 +91,7 @@ Channel operators SHOULD document any naming conventions and mappings specific t
 
 ### Wheel download locations
 
-Wheel artifacts SHALL be fetched like other conda packages. Their URL combines the channel location (or the repodata `info.base_url` when present, per [CEP 15][cep-15] / [CEP 16][cep-16]) with `subdir` and `fn`. The `.whl` file MUST be available at that URL (typically `{channel}/noarch/{fn}`).
+Wheel artifacts SHALL be fetched like other channel artifacts. Their URL combines the channel location (or the repodata `info.base_url` when present, per [CEP 15][cep-15] / [CEP 16][cep-16]) with `subdir` and `fn`. The `.whl` file MUST be available at that URL (typically `{channel}/noarch/{fn}`).
 
 The `whl` mapping (inside the `v4` object) SHALL follow the backwards-compatible update strategy ([CEP 48][cep-48]).
 
@@ -102,10 +102,15 @@ A wheel MUST meet all of these conditions before it is added to `whl`:
 - The wheel's platform tag is `any` (i.e., wheel filenames ending in `-none-any.whl`, such as `requests-2.32.5-py3-none-any.whl`)
 - The wheel's ABI tag is `none`
 - The wheel contains no compiled extensions (`.so`, `.pyd`, `.dylib` files)
+- The wheel contains no `.data/headers/` entries
+- The wheel contains no binary files under `.data/scripts/`
+- Every archive path is valid on Windows: no `<`, `>`, `:`, `"`, `|`, `?`, `*`, or `\` characters, no reserved device names, and no path segment ending in a dot or space
+- No two archive paths differ only by case
 - The wheel's `METADATA` file is present and valid
 - The wheel contains exactly one `.dist-info` directory, named per the [Wheel distribution format][wheel-distribution-format]
 
 Wheels that fail any of these checks MUST NOT be added to `whl`.
+The path checks keep a record installable on every platform, because a wheel record is published in the `noarch` subdir and offered to Windows clients as well as POSIX ones.
 
 ### Dependency conversion
 

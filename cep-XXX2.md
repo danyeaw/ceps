@@ -20,7 +20,7 @@ described in [RFC2119][RFC2119] when, and only when, they appear in all capitals
 
 ## Abstract
 
-This CEP specifies how conda clients consume wheel entries published in repodata. Clients load `v4.whl` into the same index as other repodata records, evaluate conditional dependencies and extras per [CEP 43][cep-43] and [CEP 44][cep-44], download wheel artifacts, and integrate them into the environment as equivalent `noarch: python` conda packages (layout, package database, and lifecycle).
+This CEP specifies how conda clients consume wheel entries published in repodata. Clients load `v4.whl` into the same index as other repodata records, evaluate conditional dependencies and extras per [CEP 43][cep-43] and [CEP 44][cep-44], download wheel artifacts, and integrate them into the environment with the same layout, package database, and lifecycle as `noarch: python` conda packages.
 The shape of the `whl` index and publisher-side `METADATA` conversion are defined in [CEP XXX1 – Wheel support in repodata][cep-xxx1].
 Background on why channels and clients pursue native wheel support, plus historical context and rejected ecosystem alternatives, is in [CEP XXX0 – Wheel support in the conda ecosystem][cep-xxx0].
 
@@ -39,7 +39,7 @@ This CEP assumes repodata that conforms to [CEP XXX1 – Wheel support in repoda
 
 Conda clients that implement wheel support MUST load records from the `whl` mapping in the `v4` revision, using the revision mechanism defined by [CEP 48](https://conda.org/learn/ceps/cep-0048), into the same index used for `packages` and `packages.conda` for that revision. Clients SHOULD apply the same subdir and channel filtering hooks used for other repodata records unless a separate policy is explicitly documented.
 
-Wheel records for pure Python packages use `subdir: "noarch"` per [CEP XXX1][cep-xxx1] and no additional platform filter is required for those wheels beyond the normal noarch and virtual-package logic for the target prefix. The pure Python boundary comes from the packaging differences summarized in [Why conda and PyPI are different][pypackaging-native]. A record with a different `subdir` is outside the scope of this CEP, and clients are not required to solve for or install it.
+Wheel records for pure Python packages use `subdir: "noarch"` per [CEP XXX1][cep-xxx1] and no additional platform filter is required for those wheels beyond the normal `noarch` subdir and virtual-package logic for the target prefix. The pure Python boundary comes from the packaging differences summarized in [Why conda and PyPI are different][pypackaging-native]. A record with a different `subdir` is outside the scope of this CEP, and clients are not required to solve for or install it.
 
 ### Solver: dependency resolution
 
@@ -78,12 +78,12 @@ Some PEP 508 variables, such as `implementation_name`, have no defined mapping i
 
 After the solver selects a wheel record, the client MUST download the `.whl` file using the same rules as for other `noarch` artifacts with a `fn`:
 
-- Construct the download URL from the channel location (or repodata `info.base_url` when present) together with `subdir` and `fn`, as for other conda packages. See [Wheel download locations][cep-xxx1-download] in [CEP XXX1][cep-xxx1].
+- Construct the download URL from the channel location (or repodata `info.base_url` when present) together with `subdir` and `fn`, as for other channel artifacts. See [Wheel download locations][cep-xxx1-download] in [CEP XXX1][cep-xxx1].
 - Verify integrity using `sha256` and `size` from the repodata record when those fields are present, consistent with other conda downloads.
 
 ### Installation layout and prefix placement
 
-Wheels selected from repodata MUST be installed as `noarch: python` packages using the client's existing package installation path ([CEP 20][cep-20], [CEP 34][cep-34]): the client downloads the `.whl` into its package cache, extracts it into a package directory, and links it with its normal package link actions.
+Wheels selected from repodata MUST be installed through the client's existing package installation path for `noarch: python` packages ([CEP 20][cep-20], [CEP 34][cep-34]): the client downloads the `.whl` into its package cache, extracts it, adds the `info/` files described below, and links it with its normal package link actions. The `.whl` remains the artifact the client downloads and caches; the client does not convert it into a `.conda` or `.tar.bz2` package.
 Transaction ordering, clobber checks, prefix records, history, removal, and cache authentication stay in the client's existing package installation code.
 The extracted directory MUST contain `info/index.json`, `info/paths.json`, and `info/link.json` as specified by [CEP 34][cep-34].
 
@@ -93,16 +93,17 @@ Wheel archive layout is defined by the [Wheel distribution format][wheel-distrib
 
 | Wheel entry | Package path |
 | --- | --- |
-| Distribution payload (top-level package directories and modules) | `site-packages/...` |
+| Distribution payload: everything at the archive root other than `.data/` and `.dist-info/`, including package directories, modules, and `.pth` files | `site-packages/...` |
 | `{distribution}-{version}.data/purelib/...` and `.../platlib/...` | `site-packages/...` |
 | `{distribution}-{version}.data/scripts/...` | `python-scripts/...` |
-| `{distribution}-{version}.data/headers/...` | `include/...` |
 | `{distribution}-{version}.data/data/...` | package root (`...`) |
 | `{distribution}-{version}.dist-info/...` | `site-packages/{distribution}-{version}.dist-info/...` |
 
 `{distribution}` is the PEP 503-normalized project name.
 `site-packages/` and `python-scripts/` are the noarch Python placeholders that clients relocate to the environment's site-packages and scripts directories at link time.
 The package root maps to the prefix root.
+
+`.data/headers/` is intentionally not mapped: pip installs those files under a Python-version-specific include directory, and conda's `noarch` layout cannot address that path. Channels MUST NOT publish wheels that use `.data/headers/` in `whl` (see [Pure Python wheel validation][cep-xxx1-validation]).
 
 Clients MUST reject archive entries whose resolved path escapes the package directory, including `..` segments, absolute paths, and symlinks that leave it.
 They MUST detect collisions that only occur on case-insensitive filesystems.
@@ -123,7 +124,7 @@ Native wheel support avoids separate PyPI or pip phases for the packages indexed
 
 ### Native unpack
 
-Clients install from the `.whl` artifact referenced in repodata and lay out the environment as a normal `noarch: python` install (see [Installation layout and prefix placement](#installation-layout-and-prefix-placement)).
+Clients install from the `.whl` artifact referenced in repodata and lay out the environment the same way as a `noarch: python` package install (see [Installation layout and prefix placement](#installation-layout-and-prefix-placement)).
 
 ## Implementation Notes
 
@@ -181,6 +182,7 @@ All CEPs are explicitly [CC0 1.0 Universal](https://creativecommons.org/publicdo
 [cep-xxx0]: cep-XXX0.md
 [cep-xxx1]: cep-XXX1.md
 [cep-xxx1-download]: cep-XXX1.md#wheel-download-locations
+[cep-xxx1-validation]: cep-XXX1.md#pure-python-wheel-validation
 [conda-pypi]: https://github.com/conda-incubator/conda-pypi
 [conda-pypi-marker-conversion]: https://conda.github.io/conda-pypi/developer/marker-conversion/#pep-508-variables
 [conda-pypi-example-repodata]: https://github.com/conda-incubator/conda-pypi/blob/main/tests/conda_local_channel/noarch/repodata.json
