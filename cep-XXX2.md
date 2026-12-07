@@ -83,7 +83,7 @@ After the solver selects a wheel record, the client MUST download the `.whl` fil
 
 ### Installation layout and prefix placement
 
-Wheels selected from repodata MUST be installed through the client's existing package installation path for `noarch: python` packages ([CEP 20][cep-20], [CEP 34][cep-34]): the client downloads the `.whl` into its package cache, extracts it, adds the `info/` files described below, and links it with its normal package link actions. The `.whl` remains the artifact the client downloads and caches; the client does not convert it into a `.conda` or `.tar.bz2` package.
+Wheels selected from repodata MUST be installed through the client's existing package installation path for `noarch: python` packages ([CEP 20][cep-20], [CEP 34][cep-34]): the client downloads the `.whl` into its package cache, extracts it, adds the `info/` files described below, and links it with its normal package link actions. The client does not convert the `.whl` into a `.conda` or `.tar.bz2` package.
 Transaction ordering, clobber checks, prefix records, history, removal, and cache authentication stay in the client's existing package installation code.
 The extracted directory MUST contain `info/index.json`, `info/paths.json`, and `info/link.json` as specified by [CEP 34][cep-34].
 
@@ -93,7 +93,7 @@ Wheel archive layout is defined by the [Wheel distribution format][wheel-distrib
 
 | Wheel entry | Package path |
 | --- | --- |
-| Distribution payload: everything at the archive root other than `.data/` and `.dist-info/`, including package directories, modules, and `.pth` files | `site-packages/...` |
+| All archive-root entries other than `.data/` and `.dist-info/`, including package directories, modules, and `.pth` files | `site-packages/...` |
 | `{distribution}-{version}.data/purelib/...` and `.../platlib/...` | `site-packages/...` |
 | `{distribution}-{version}.data/scripts/...` | `python-scripts/...` |
 | `{distribution}-{version}.data/data/...` | package root (`...`) |
@@ -103,14 +103,14 @@ Wheel archive layout is defined by the [Wheel distribution format][wheel-distrib
 `site-packages/` and `python-scripts/` are the noarch Python placeholders that clients relocate to the environment's site-packages and scripts directories at link time.
 The package root maps to the prefix root.
 
-`.data/headers/` is intentionally not mapped: pip installs those files under a Python-version-specific include directory, and conda's `noarch` layout cannot address that path. Channels MUST NOT publish wheels that use `.data/headers/` in `whl` (see [Pure Python wheel validation][cep-xxx1-validation]).
+`.data/headers/` has no mapping because pip installs those files under a Python-version-specific include directory, and conda's `noarch` layout has no placeholder for that path.
 
 Clients MUST reject archive entries whose resolved path escapes the package directory, including `..` segments, absolute paths, and symlinks that leave it.
 They MUST detect collisions that only occur on case-insensitive filesystems.
 
 #### Entry points and metadata
 
-Console and GUI entry points SHOULD be materialized through `info/link.json` and the client's link machinery ([CEP 20][cep-20], [CEP 34][cep-34]), so shebangs and Windows launchers stay under the client's control.
+Console entry points SHOULD be materialized through `info/link.json` and the client's link machinery ([CEP 20][cep-20], [CEP 34][cep-34]), so the client generates the shebangs and Windows launchers.
 Plain scripts from `.data/scripts` that are not in `link.json` MUST have their `#!python` or `#!pythonw` shebang replaced with the target environment interpreter and MUST be executable on POSIX.
 
 The wheel's `.dist-info` directory MUST remain discoverable by `importlib.metadata`.
@@ -134,7 +134,7 @@ Clients install from the `.whl` artifact referenced in repodata and lay out the 
 - Evaluate `when=` on `depends` and honor `extra_depends` when the user requests optional groups per [CEP 43][cep-43] and [CEP 44][cep-44], consistent with the published record strings. Wheel records use the same syntax as other CEP 43 / CEP 44 records.
 - Handle wheel records as part of the `v4` revision (do not expect older repodata-only clients to read `whl`).
 - Reuse the channel and fetch stack used for other artifacts (`fn`, channel/`base_url`, and checksum verification).
-- Integrate wheels using the same prefix layout and metadata model as `noarch: python` packages ([CEP 20][cep-20], [CEP 34][cep-34]), including `info/link.json` for entry points when using the client's link pipeline. For a worked example, the [conda-pypi][conda-pypi] project builds a package shape from a wheel and suppresses duplicate `bin` scripts when it uses `link.json`.
+- Integrate wheels using the same prefix layout and metadata model as `noarch: python` packages ([CEP 20][cep-20], [CEP 34][cep-34]), including `info/link.json` for console entry points when using the client's link pipeline. For a worked example, the [conda-pypi][conda-pypi] project builds a package shape from a wheel and suppresses duplicate `bin` scripts when it uses `link.json`.
 
 ## Examples
 

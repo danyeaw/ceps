@@ -110,7 +110,7 @@ A wheel MUST meet all of these conditions before it is added to `whl`:
 - The wheel contains exactly one `.dist-info` directory, named per the [Wheel distribution format][wheel-distribution-format]
 
 Wheels that fail any of these checks MUST NOT be added to `whl`.
-The path checks keep a record installable on every platform, because a wheel record is published in the `noarch` subdir and offered to Windows clients as well as POSIX ones.
+Archive paths must follow Windows rules because Windows clients can select a record in the `noarch` subdir.
 
 ### Dependency conversion
 
