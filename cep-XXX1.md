@@ -244,6 +244,7 @@ Channel operators adding wheel support SHOULD:
 - Index wheels whose dependencies resolve from the declared base channel, including pure Python wheels that depend on binary packages. Those binary dependencies resolve from the base channel like other conda dependencies, unless that channel does not publish them yet (see [Limitations](#limitations))
 - Maintain a mapping of PyPI to conda-style names for their channel, or declare `channel_relations.base` so clients load a base channel that defines those mappings (see [Naming standard and channel mapping](#naming-standard-and-channel-mapping) and [Channel relations in repodata][cep-channel-relations]). When a dependency is later published under a different conda name, the channel SHOULD update its mapping and reindex the affected wheel records so their `depends` use the corrected name
 - Consider automation to keep the repodata up to date with newer releases on PyPI
+- Keep pre-release versions out of the channel until PEP 440-aware comparison exists (see [Limitations](#limitations)). Conda's version parsing and matchspec semantics place pre-releases differently from PEP 440, so a channel that publishes them SHOULD keep them in a separate, opt-in location
 - Document any naming conventions specific to their channel
 - Host wheel artifacts on the channel (under `noarch/` by default) so clients can fetch them with standard conda URL construction
 - Establish patching workflows to correct metadata issues and resolve dependency conflicts
