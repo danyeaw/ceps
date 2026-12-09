@@ -184,7 +184,6 @@ All CEPs are explicitly [CC0 1.0 Universal](https://creativecommons.org/publicdo
 [cep-xxx0]: cep-XXX0.md
 [cep-xxx1]: cep-XXX1.md
 [cep-xxx1-download]: cep-XXX1.md#wheel-download-locations
-[cep-xxx1-validation]: cep-XXX1.md#pure-python-wheel-validation
 [conda-pypi]: https://github.com/conda-incubator/conda-pypi
 [conda-pypi-marker-conversion]: https://conda.github.io/conda-pypi/developer/marker-conversion/#pep-508-variables
 [conda-pypi-example-repodata]: https://github.com/conda-incubator/conda-pypi/blob/main/tests/conda_local_channel/noarch/repodata.json
