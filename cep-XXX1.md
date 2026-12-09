@@ -206,6 +206,8 @@ How conda clients evaluate `when=` and optional groups at solve time (including 
    Changing conda's parsing, ordering, and comparison would affect existing packages and clients, so PEP 440-aware behavior needs a separate CEP.
    Until then, channels SHOULD publish one spelling per release and document where prerelease ordering differs.
    A channel MAY put prereleases in a separate channel to approximate PyPI's default behavior, but that controls only which versions are available. Because the conversion discards the original PEP 440 specifier, the exclusion cannot be recovered from the published record alone.
+6. **Unsolvable records:** A wheel record's `depends` can name conda packages that the channel serving the wheel does not publish yet, as when a pure Python wheel requires a compiled backend whose package is not available. Publishing the record makes it selectable and does not make it installable. The solve fails until every dependency exists with a matching name and version range.
+   Channels SHOULD prefer to publish wheels that resolve, but may still publish some that do not.
 
 ## Rationale
 
@@ -239,9 +241,8 @@ Channel operators adding wheel support SHOULD:
 
 - Implement validation to ensure only pure Python wheels are included
 - When using the [PyPI JSON API][pypi-json-api] for dependency metadata, consider comparing against the wheel's `METADATA` and fall back (or merge) when the API response is incomplete relative to the artifact
-- Ensure that dependencies are solvable, including that compiled dependencies exist on the conda channel declared as `info.channel_relations.base` when wheels depend on conda packages from that stack
-- Keep pure Python wheels that depend on binary packages; those dependencies resolve from the base conda channel like other conda dependencies
-- Maintain a mapping of PyPI to conda-style names for their channel, or declare `channel_relations.base` so clients load a base channel that defines those mappings (see [Naming standard and channel mapping](#naming-standard-and-channel-mapping) and [Channel relations in repodata][cep-channel-relations])
+- Index wheels whose dependencies resolve from the declared base channel, including pure Python wheels that depend on binary packages. Those binary dependencies resolve from the base channel like other conda dependencies, unless that channel does not publish them yet (see [Limitations](#limitations))
+- Maintain a mapping of PyPI to conda-style names for their channel, or declare `channel_relations.base` so clients load a base channel that defines those mappings (see [Naming standard and channel mapping](#naming-standard-and-channel-mapping) and [Channel relations in repodata][cep-channel-relations]). When a dependency is later published under a different conda name, the channel SHOULD update its mapping and reindex the affected wheel records so their `depends` use the corrected name
 - Consider automation to keep the repodata up to date with newer releases on PyPI
 - Document any naming conventions specific to their channel
 - Host wheel artifacts on the channel (under `noarch/` by default) so clients can fetch them with standard conda URL construction
