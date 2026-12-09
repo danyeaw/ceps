@@ -21,10 +21,10 @@ We propose a method to index pure Python wheels in conda channel repodata so use
 
 ## Companion CEPs
 
-| CEP                                               | Role                                                                                                                                                                                                  |
-|---------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [CEP XXX1 – Wheel support in repodata][cep-xxx1]  | Normative specification of the `whl` mapping under `v{revision}`, record fields, `METADATA` conversion, validation, and channel-operator guidance.                                                    |
-| [CEP XXX2 – Wheel support in conda clients][cep-xxx2]| Normative specification of loading `whl` into the solver index with other repodata records, conditional dependencies and extras, download, and prefix integration with the `noarch: python` layout.   |
+| CEP                                                   | Role                                                                                                                                                                                                |
+|-------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [CEP XXX1 – Wheel support in repodata][cep-xxx1]      | Normative specification of the `whl` mapping under `v{revision}`, record fields, `METADATA` conversion, validation, and channel-operator guidance.                                                  |
+| [CEP XXX2 – Wheel support in conda clients][cep-xxx2] | Normative specification of loading `whl` into the solver index with other repodata records, conditional dependencies and extras, download, and prefix integration with the `noarch: python` layout. |
 
 Together, the three documents describe native wheel support: wheels are index entries in the same index as conda packages. Scope is limited to pure Python wheels (`py*-none-any` class) in [CEP XXX1][cep-xxx1] to avoid platform-specific binary compatibility questions for now. The packaging differences behind that boundary are summarized in [Why conda and PyPI are different][pypackaging-native].
 
