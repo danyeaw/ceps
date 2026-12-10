@@ -53,6 +53,14 @@ for conda's implementation, all major changes should be submitted as
 | [0040](cep-0040.md) | A new recipe format (part 4): Rendered recipe YAML and serialization        |
 | [0041](cep-0041.md) | The staging output in v1 recipes / rattler-build                            |
 | [0042](cep-0042.md) | Channel relations in repodata                                               |
+| [0043](cep-0043.md) | Conditional dependencies                                                    |
+| [0044](cep-0044.md) | Optional dependency groups                                                  |
+| [0045](cep-0045.md) | Simplified variant selection                                                |
+| [0046](cep-0046.md) | The `__cuda_arch` virtual package                                           |
+| [0047](cep-0047.md) | Index timestamp in package record metadata                                  |
+| [0048](cep-0048.md) | A backwards-compatible update strategy for repodata `v3`                    |
+| [0049](cep-0049.md) | Package-URLs (PURLs) for conda packages                                     |
+| [0050](cep-0050.md) | Distribution of Sigstore Attestations for Conda Packages                    |
 
 ## References
 
