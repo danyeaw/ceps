@@ -7,7 +7,7 @@
   Dan Yeaw &lt;dyeaw@anaconda.com&gt;
 </td></tr>
 <tr><td> Created </td><td> Apr 24, 2026</td></tr>
-<tr><td> Updated </td><td> Dec 7, 2026</td></tr>
+<tr><td> Updated </td><td> Dec 10, 2026</td></tr>
 <tr><td> Discussion </td><td> https://github.com/conda/ceps/pull/145 </td></tr>
 <tr><td> Implementation </td><td> TBD </td></tr>
 <tr><td> See also </td><td> <a href="cep-XXX1.md">CEP XXX1 – Wheel support in repodata</a>, <a href="cep-XXX2.md">CEP XXX2 – Wheel support in conda clients</a> </td></tr>
@@ -23,7 +23,7 @@ We propose a method to index pure Python wheels in conda channel repodata so use
 
 | CEP                                                   | Role                                                                                                                                                                                                |
 |-------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [CEP XXX1 – Wheel support in repodata][cep-xxx1]      | Normative specification of the `whl` mapping under `v{revision}`, record fields, `METADATA` conversion, validation, and channel-operator guidance.                                                  |
+| [CEP XXX1 – Wheel support in repodata][cep-xxx1]      | Normative specification of the `whl` mapping under `v3`, record fields, `METADATA` conversion, validation, and channel-operator guidance.                                                           |
 | [CEP XXX2 – Wheel support in conda clients][cep-xxx2] | Normative specification of loading `whl` into the solver index with other repodata records, conditional dependencies and extras, download, and prefix integration with the `noarch: python` layout. |
 
 Together, the three documents describe native wheel support: wheels are index entries in the same index as conda packages. Scope is limited to pure Python wheels (`py*-none-any` class) in [CEP XXX1][cep-xxx1] to avoid platform-specific binary compatibility questions for now. The packaging differences behind that boundary are summarized in [Why conda and PyPI are different][pypackaging-native].
@@ -133,7 +133,7 @@ conda-pypi incorporates the wheel detection logic from conda-whl-support. This c
 
 ### Native wheel unpack in conda-pypi; Rattler reads wheels in repodata (Dec 2025)
 
-conda-pypi adds native support for unpacking `.whl` artifacts into the target environment (rather than delegating that step to pip). Rattler adds support for reading wheel records from repodata, for example, the `whl` mapping under a registered `v{revision}`, so clients built on Rattler can load the same index surface described in [CEP XXX1][cep-xxx1].
+conda-pypi adds native support for unpacking `.whl` artifacts into the target environment (rather than delegating that step to pip). Rattler adds support for reading wheel records from repodata, including the `whl` mapping under a registered `v3`, so clients built on Rattler can load the same index surface described in [CEP XXX1][cep-xxx1].
 
 ## Rejected ideas
 

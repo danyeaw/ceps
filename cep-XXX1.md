@@ -8,7 +8,7 @@
   Travis Hathaway &lt;travis.j.hathaway@gmail.com&gt;
 </td></tr>
 <tr><td> Created </td><td> Dec 23, 2025</td></tr>
-<tr><td> Updated </td><td> Dec 07, 2026</td></tr>
+<tr><td> Updated </td><td> Dec 10, 2026</td></tr>
 <tr><td> Discussion </td><td> https://github.com/conda/ceps/pull/145 </td></tr>
 <tr><td> Implementation </td><td> TBD </td></tr>
 <tr><td> Requires </td><td> <a href="https://conda.org/learn/ceps/cep-0048">CEP 48</a> <a href="https://conda.org/learn/ceps/cep-0042">CEP 42</a> <a href="https://conda.org/learn/ceps/cep-0043">CEP 43</a> <a href="https://conda.org/learn/ceps/cep-0044">CEP 44</a> <a href="cep-XXX2.md">CEP XXX2 (Wheel support in conda clients)</a> </td></tr>
@@ -21,7 +21,7 @@ described in [RFC2119][RFC2119] when, and only when, they appear in all capitals
 
 ## Abstract
 
-This CEP specifies how channel operators publish pure Python wheel packages in conda's package index (repodata): the `whl` member under the `v4` revision, record fields, dependency conversion from wheel `METADATA`, and validation rules.
+This CEP specifies how channel operators publish pure Python wheel packages in conda's package index (repodata): the `whl` member under the `v3` revision, record fields, dependency conversion from wheel `METADATA`, and validation rules.
 It does not define conda client solver, download, or install-time behavior; those are specified in [CEP XXX2 – Wheel support in conda clients][cep-xxx2].
 Motivation, ecosystem history, and rejected alternatives are in [CEP XXX0 – Wheel support in the conda ecosystem][cep-xxx0].
 We limit the scope to pure Python wheels to avoid platform-specific binary compatibility issues; the packaging differences behind that boundary are summarized in [Why conda and PyPI are different][pypackaging-native]. Even so, publishing wheels in repodata increases the number of packages channels can expose without building conda recipes for every case.
@@ -33,13 +33,14 @@ We limit the scope to pure Python wheels to avoid platform-specific binary compa
 
 ## Specification
 
-### Expose wheels via `whl` in the `v4` revision
+### Expose wheels via `whl` in the `v3` revision
 
-Repodata currently uses the top-level keys `repodata_version`, `info`, `packages`, `packages.conda`, and `removed`. Wheel records go in a new `v4` revision.
+Repodata currently uses the top-level keys `repodata_version`, `info`, `packages`, `packages.conda`, and `removed`. Wheel records go in the existing `v3` revision object as a `whl` key alongside the `tar.bz2` and `conda` keys.
 
-This CEP defines the `whl` extension that `v4` carries and the fields of wheel records. The `v4` revision itself is defined elsewhere. CEP 48 defines the revision mechanism: `info.repodata_revisions` maps the `vN` name (here `v4`) to its metadata, and the top-level `vN` object holds that revision's records keyed by artifact extension.
+This CEP defines the `whl` key that `v3` carries and the fields of wheel records. The `v3` revision itself is defined in [CEP 48][cep-48]: `info.repodata_revisions` maps the `vN` name (here `v3`) to its metadata, and the top-level `vN` object holds that revision's records keyed by artifact extension.
 
-A channel that publishes wheels SHALL list `v4` in `info.repodata_revisions`. The `whl` key (for `.whl` files) holds the wheel records and MUST appear in every repodata file or shard that contains them.
+A channel that publishes wheels SHALL list `v3` in `info.repodata_revisions`. The `whl` key (for `.whl` files) holds the wheel records and MUST appear in every repodata file or shard that contains them. Wheel records count toward the `v3` bucket metadata, so they add to the `n_packages` totals for `v3` and, when the field is present, to the `newest` and `oldest` `indexed_timestamp` values.
+Clients that do not implement wheel support ignore the `whl` key, so it does not change how they read the rest of the `v3` records (see [CEP 48][cep-48]).
 
 ### `whl` dictionary structure
 
@@ -63,6 +64,7 @@ The `whl` dictionary maps conda-like filenames to repodata records. The key MUST
 - **`noarch`**: MUST be `"python"`.
 - **`fn`**: MUST be the wheel filename (`.whl`), as in standard conda repodata records (for example `requests-2.32.5-py3-none-any.whl`).
 - **`sha256`**, **`size`**: Standard repodata fields for the wheel file.
+- **`indexed_timestamp`**: SHOULD be present, as CEP 48 recommends for `v3` records. When present, the value counts toward the `newest` and `oldest` range reported in `info.repodata_revisions.v3`.
 
 ### Key naming requirements
 
@@ -71,6 +73,8 @@ The key for each entry in `whl` MUST follow the standard conda distribution stri
 - `{name}` is derived from the wheel's METADATA file (the `Name` field), normalized according to conda naming conventions per [CEP 26][cep-26] and any name mappings inherited from the base channel when `info.channel_relations.base` is declared (see [Naming standard and channel mapping](#naming-standard-and-channel-mapping))
 - `{version}` is the package version from METADATA, formatted as specified for the `version` field above ([CEP 26][cep-26] literal, [CEP 33][cep-33] ordering)
 - `{build}` is the build string from the `build` field (e.g., `py3_none_any_0`, `py3_none_any_1`), with the build number at the end
+
+[CEP 48][cep-48] defines `v3` keys as "the artifact filename without its extension". `whl` records use the conda distribution string above instead, because the key carries the mapped conda name rather than the wheel filename (see [Naming standard and channel mapping](#naming-standard-and-channel-mapping)).
 
 Examples:
 
@@ -94,7 +98,7 @@ Channel operators SHOULD document any naming conventions and mappings specific t
 
 Wheel artifacts SHALL be fetched like other channel artifacts. Their URL combines the channel location (or the repodata `info.base_url` when present, per [CEP 15][cep-15] / [CEP 16][cep-16]) with `subdir` and `fn`. The `.whl` file MUST be available at that URL (typically `{channel}/noarch/{fn}`).
 
-The `whl` mapping (inside the `v4` object) SHALL follow the backwards-compatible update strategy ([CEP 48][cep-48]).
+The `whl` mapping (inside the `v3` object) SHALL follow the backwards-compatible update strategy ([CEP 48][cep-48]).
 
 ### Pure Python wheel validation
 
@@ -145,7 +149,7 @@ Requires-Dist: numpy (>=1.20.0,!=1.24.0)
 Requires-Dist: importlib-metadata (>=1.0) ; python_version < '3.10'
 ```
 
-Resulting conda record (matchspecs use the CEP 48 bracket form because the record appears under `v4`):
+Resulting conda record (matchspecs use the CEP 48 bracket form because the record appears under `v3`):
 
 ```json
 {
@@ -262,7 +266,7 @@ A phased approach that starts with manual curation and moves toward more automat
 
 ## Examples
 
-The JSON fragments below use `v4`. The `v4` key MUST appear in
+The JSON fragments below use `v3`. The `v3` key MUST appear in
 `info.repodata_revisions` per [CEP 48][cep-48].
 A complete channel index also includes the traditional top-level keys (`repodata_version`, `packages`,
 `packages.conda`, `removed`, and so on). A full generated example is checked in with [conda-pypi][conda-pypi-example-repodata].
@@ -277,13 +281,13 @@ A channel-hosted wheel uses standard conda URL construction. The `.whl` file is 
   "info": {
     "subdir": "noarch",
     "repodata_revisions": {
-      "v4": {}
+      "v3": {}
     },
     "channel_relations": {
       "base": "../core"
     }
   },
-  "v4": {
+  "v3": {
     "whl": {
       "requests-2.32.5-py3_none_any_0": {
         "name": "requests",
@@ -318,7 +322,7 @@ The record key and dependency list both show name mapping and normalization.
 
 ```json
 {
-  "v4": {
+  "v3": {
     "whl": {
       "annotated-types-0.7.0-py3_none_any_0": {
         "name": "annotated-types",
